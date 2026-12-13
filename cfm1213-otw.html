@@ -55,6 +55,15 @@ dialog{background:#f4edda;color:#1e312a;border:2px solid #a68d57;padding:clamp(1
   main[data-screen=title]:before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:56.25vw;background:linear-gradient(#d3deca,transparent 28%)}
   .titlecard{background:transparent;padding:1rem .25rem}
 }
+
+.overview{width:min(88%,84rem);padding:clamp(1.4rem,3.1vw,3.5rem) clamp(1.6rem,4.2vw,5.2rem);color:#1b392e;background:#fffaf0f7;border:1px solid #b2975c;outline:1px solid #fff5d6;outline-offset:4px;box-shadow:0 .8rem 3rem #1b392e33}
+.overview .eyebrow{color:#73531f}
+.overview h2{font-size:clamp(2rem,3.45vw,4rem);margin:.25em 0 .4em;color:#214936}
+.overview .reading{font:clamp(1.5rem,min(2.55vw,4.55vh),3.1rem)/1.32 var(--serif);text-wrap:pretty}
+.overview .citation{font-size:clamp(1rem,1.2vw,1.35rem);margin-top:1em;color:#496357}
+.overview .actionrow{border-top:1px solid #d5c69e;padding-top:1em;margin-top:1em}
+.overview button:not(.primary){color:#fff9e7;background:#1b4034}
+@media(max-width:680px){.overview{width:93%;margin:1.25rem auto;padding:1.2rem}.overview .reading{font-size:1.28rem}.overview .actionrow{gap:.45rem}.overview button{padding:.55em .7em}}
 </style></head>
 <body><header><span class="network"><i aria-hidden="true">✦</i> Outside the World</span><span class="schedule">Come, Follow Me · December 13, 2026</span><nav><button id="sound" type="button"></button><button id="full" type="button">Fullscreen</button></nav></header>
 <main id="studio" tabindex="-1" aria-label="Christmas game show"></main>
@@ -910,7 +919,7 @@ function boardView(){
 function showTitle(){
   const n=el("section",null,"titlecard");n.append(flourish());
   const h=el("h1",null,"mastname goldtype");h.append(el("span","(Not yet) "),el("span","Christmas "),el("span","Jeopardy-like game"));n.append(h,el("p","Haggai and Zechariah Edition","subtitle"));
-  const actions=el("div",null,"actionrow");addPrimary(actions,"Begin with Haggai",()=>go("haggai","open"));
+  const actions=el("div",null,"actionrow");addPrimary(actions,"Read this week’s summary",()=>showReader(0));
   actions.append(btn(played.size?"Resume the board":"Straight to the board",()=>go("board","open")));n.append(actions);return n;
 }
 function card({kicker,title,detail,image,hue,zoom=false,answerCard=false,alt=""}){
@@ -922,11 +931,51 @@ function card({kicker,title,detail,image,hue,zoom=false,answerCard=false,alt=""}
   if(image){const f=el("figure",null,"visual"+(zoom?" crop":"")+(/Glass$/.test(image)?" glass":""));f.append(pic(image,alt));n.append(f);}
   return {n,copy,actions};
 }
-function showHaggai(){
-  const promise=screen==="promise";
-  const {n,actions}=card({kicker:"Jerusalem · 520 BC",title:promise?"“For I am with you.”":"Some of these builders remember the old temple.",detail:promise?"The Lord says it to the governor, the high priest, and everyone doing the work. The house is still unfinished.":"They’ve come home from exile. They’re building the Lord’s house again, and to some of them it looks like nothing. What would you say to them?",image:"temple",alt:"Timbers rise above the foundations of the unfinished temple."});
-  addPrimary(actions,promise?"Light up the board":"Hear what the Lord says",()=>go(promise?"board":"promise",promise?"open":undefined));
-  actions.append(btn("Read Haggai 2:3–4",()=>read(["Haggai 2:3–4"])));return n;
+const readings = [
+  {
+    "title": "Coming home",
+    "ref": "Ezra 3:10–13 and 4:24 · Haggai 1:1–8",
+    "text": "After decades of exile in Babylon, Jewish families were finally able to go home to Jerusalem. They had crops to plant and families to feed. They’d also come back to rebuild the temple. They laid the foundation, but the work stalled. Years went by, and people were still saying it wasn’t the right time."
+  },
+  {
+    "title": "Back to work",
+    "ref": "Haggai 1:3–8, 12–15 and 2:1–9",
+    "text": "The Lord sent Haggai to ask why they’d found time to work on their own homes while His house lay in ruins. The people went back to work. A month later, some who remembered the first temple thought the new one looked like nothing in comparison. The Lord told them, “Be strong,” and then He told them why. “I am with you.”"
+  },
+  {
+    "title": "A holy people",
+    "ref": "Zechariah 3:1–7 and 7:3–10",
+    "text": "While the people were rebuilding the temple, Zechariah saw a vision of Joshua, the high priest. Even the man who would lead the people in worship needed the Lord to make him clean. Later, some visitors asked whether they should keep fasting. The Lord’s answer had a lot to do with how they treated widows, orphans, strangers, and the poor."
+  },
+  {
+    "title": "The King they were waiting for",
+    "ref": "Zechariah 9:9–10 and 14:9 · Matthew 21:4–9",
+    "text": "Zechariah told the people of Jerusalem to rejoice. Their King was coming, and He would speak peace to the nations. When Matthew tells the story of Jesus riding into Jerusalem centuries later, he quotes that same prophecy. At Christmas we celebrate the birth of that King. We’re still looking forward to the day He’ll reign over all the earth."
+  }
+];
+let readerIndex=0;
+function showReader(index){
+  readerIndex=index;
+  go("overview");
+}
+function showOverview(){
+  const part=readings[readerIndex];
+  const section=el("section",null,"overview");
+  section.setAttribute("aria-labelledby","readerTitle");
+  const heading=el("h2",part.title);
+  heading.id="readerTitle";
+  section.append(label("Reader "+(readerIndex+1)+" of "+readings.length),heading,
+    el("p",part.text,"reading"),el("p",part.ref,"citation"));
+  const actions=el("div",null,"actionrow");
+  if(readerIndex+1<readings.length){
+    addPrimary(actions,"Next reader",()=>showReader(readerIndex+1));
+  }else{
+    addPrimary(actions,"Open the board",()=>go("board","open"));
+  }
+  if(readerIndex>0)actions.append(btn("Previous reader",()=>showReader(readerIndex-1)));
+  else actions.append(btn("Back to title",()=>go("title")));
+  section.append(actions);
+  return section;
 }
 function splash(kicker,title,detail,cls=""){
   const n=el("section",null,"splash "+cls);n.append(label(kicker),el("h2",title,"goldtype"),flourish(),el("p",detail,"detail"));
@@ -1009,19 +1058,20 @@ function read(refs){
   }
   display(refs[0]);dialog.showModal();
 }
-const screens=["title","haggai","promise","board","intro","double","clue","answer","final","finalclue","finalanswer","closing"];
+const screens=["title","overview","board","intro","double","clue","answer","final","finalclue","finalanswer","closing"];
 function render(){
   advance=null;
   let n;
   if(screen==="title")n=showTitle();else if(screen==="board")n=boardView();
   else if(screen==="intro")n=showIntro();else if(screen==="double")n=showDouble();
   else if(screen==="clue"||screen==="answer")n=showClue();
-  else if(screen==="haggai"||screen==="promise")n=showHaggai();else n=finalView();
+  else if(screen==="overview")n=showOverview();else n=finalView();
   studio.replaceChildren(n);studio.dataset.screen=screen;
   $("boardKey").hidden=screen==="board"||screen==="title";
   $("finalKey").hidden=screen.startsWith("final")||screen==="closing";
   $("location").textContent=screen==="board"?"Haggai and Zechariah Edition":screen==="clue"||screen==="answer"?"Clue board · "+played.size+" played":"Gospel Doctrine · Christmas edition";
   const hash=new URLSearchParams({show:screen});
+  if(screen==="overview")hash.set("reader",readerIndex+1);
   if(["clue","answer","double","intro"].includes(screen)){hash.set("tile",idNow());if(part)hash.set("part",1);if(screen==="intro"&&introTour)hash.set("tour",1);}
   history.replaceState(null,"","#"+hash.toString());
   const focusTarget=screen==="board"&&lastTile?$("tile-"+lastTile):studio;
@@ -1040,13 +1090,26 @@ $("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 document.addEventListener("fullscreenchange",()=>{$("full").textContent=document.fullscreenElement?"Exit fullscreen":"Fullscreen";});
 document.addEventListener("keydown",e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||document.querySelector("dialog[open]"))return;
+  if(screen==="overview"&&["ArrowLeft","PageUp"].includes(e.key)){
+    e.preventDefault();
+    if(readerIndex>0)showReader(readerIndex-1);
+    else go("title");
+    return;
+  }
   if(["ArrowRight","PageDown"].includes(e.key)&&advance){e.preventDefault();advance();}
   if(e.key==="Escape"&&screen!=="board"&&screen!=="title"){e.preventDefault();board();}
 });
 const p=new URLSearchParams(location.hash.slice(1));
 if(validId(p.get("tile")))[category,row]=p.get("tile").split("-").map(Number);
-if(screens.includes(p.get("show")))screen=p.get("show");
+if(p.get("show")==="haggai"||p.get("show")==="promise"){
+  screen="overview";
+  readerIndex=p.get("show")==="promise"?1:0;
+}else if(screens.includes(p.get("show")))screen=p.get("show");
 else if(location.hash==="#board"||p.has("scene"))screen="board";
+const requestedReader=Number(p.get("reader"));
+if(screen==="overview"&&Number.isInteger(requestedReader)&&requestedReader>=1&&requestedReader<=readings.length){
+  readerIndex=requestedReader-1;
+}
 part=p.get("part")==="1"&&baseClue().bonus?1:0;introTour=p.get("tour")==="1";
 if(screen==="double"&&!baseClue().bonus)screen="clue";
 if(["double","clue","answer"].includes(screen))lastTile=idNow();
