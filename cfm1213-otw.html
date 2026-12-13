@@ -66,6 +66,7 @@ dialog{background:#f4edda;color:#1e312a;border:2px solid #a68d57;padding:clamp(1
 @media(max-width:680px){.overview{width:93%;margin:1.25rem auto;padding:1.2rem}.overview .reading{font-size:1.28rem}.overview .actionrow{gap:.45rem}.overview button{padding:.55em .7em}}
 </style></head>
 <body><header><span class="network"><i aria-hidden="true">✦</i> Outside the World</span><span class="schedule">Come, Follow Me · December 13, 2026</span><nav><button id="sound" type="button"></button><button id="full" type="button">Fullscreen</button></nav></header>
+<template id="summary"><section class="overview" aria-labelledby="readerTitle"></section></template>
 <main id="studio" tabindex="-1" aria-label="Christmas game show"></main>
 <footer><div id="location"></div><nav aria-label="Host controls"><button id="boardKey">Board</button><button id="finalKey">Final Jeopardy</button><button id="options" aria-label="Host settings">Settings</button></nav></footer>
 <dialog id="book"><div class="dialoghead"><span class="eyebrow">Scripture · King James Version</span><button autofocus data-close="book">Close</button></div><h2 id="readTitle"></h2><div id="verses"></div><nav id="readRefs"></nav></dialog>
@@ -960,8 +961,7 @@ function showReader(index){
 }
 function showOverview(){
   const part=readings[readerIndex];
-  const section=el("section",null,"overview");
-  section.setAttribute("aria-labelledby","readerTitle");
+  const section=$("summary").content.firstElementChild.cloneNode(true);
   const heading=el("h2",part.title);
   heading.id="readerTitle";
   section.append(label("Reader "+(readerIndex+1)+" of "+readings.length),heading,
@@ -1101,7 +1101,7 @@ document.addEventListener("keydown",e=>{
 });
 const p=new URLSearchParams(location.hash.slice(1));
 if(validId(p.get("tile")))[category,row]=p.get("tile").split("-").map(Number);
-if(p.get("show")==="haggai"||p.get("show")==="promise"){
+if(location.hash==="#summary"||p.get("show")==="haggai"||p.get("show")==="promise"){
   screen="overview";
   readerIndex=p.get("show")==="promise"?1:0;
 }else if(screens.includes(p.get("show")))screen=p.get("show");
