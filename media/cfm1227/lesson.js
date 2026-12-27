@@ -6,11 +6,12 @@
   const stage = $('stage');
   const menu = $('menu');
   const steps = chapters.flatMap((chapter, part) =>
-    (teacher ? [{ kind:'notes' }] : chapter.steps).map((step, i) =>
-      ({ ...step, part, hash:chapter.id + (i ? '-' + (i + 1) : '') })));
+    chapter.steps.map((step, i) =>
+      ({ ...step, part, hash:step.hash || chapter.id + (i ? '-' + (i + 1) : '') })));
   const start = part => steps.findIndex(s => s.part === part);
   const currentHash = () => Math.max(0, steps.findIndex(s => '#' + s.hash === location.hash));
   const strokes = {
+    pair:'M2 4h13v11H2z M5 19h5m-2-4v4 M14 9h8v12h-8z M18 18h.01',
     list:'M3 5h3m4 0h11M3 12h3m4 0h11M3 19h3m4 0h11',
     back:'M20 12H4m7-7-7 7 7 7', forward:'M4 12h16m-7-7 7 7-7 7',
     book:'M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14',
@@ -85,25 +86,30 @@
       (extra ? '<button id="backToLesson">Return to lesson ×</button>' :
         '<span>King James Version</span>') + '</footer></section>';
   }
-  function notes() {
-    const ch = part();
-    const refs = new Set(ch.steps.map(s => s.read || s.ref).filter(Boolean));
-    const sources = [...refs].map(key => {
-      const [name,path,vs,from] = readings[key];
-      return '<a href="' + linkTo(path,from,from+vs.length-1) + '" target="_blank" rel="noopener">' + name + '</a>';
+function notes() {
+    const s = step(), entry = guide[s.hash], next = steps[index + 1];
+    const extraRefs = {simeon:['Luke 2:25–32','nt/luke/2',25,32], shepherd:['John 10:11','nt/john/10',11,11]};
+    const sources = entry.refs.map(key => {
+      if (extraRefs[key]) {
+        const [name,path,first,last] = extraRefs[key];
+        return '<a target="_blank" rel="noopener" href="' + linkTo(path,first,last) + '">' + name + ' ↗</a>';
+      }
+      return '<button class="readHere" data-open="'+key+'">'+icon('book')+readings[key][0]+'</button>';
     });
-    if (ch.id === 'mercy') sources.unshift('<span>Hymns, no. 209</span>');
-    sources.push('<a href="' + $('manual').href + '" target="_blank" rel="noopener">Come, Follow Me</a>');
-    return '<section class="notes"><header><p class="label">Teaching notes &nbsp; / &nbsp; ' + ch.time +
-      ' min</p><h1>' + ch.title + '</h1><div class="sources">' + sources.join('') +
-      '</div></header><div class="pageBox"><div id="words"></div></div>' +
-      '<footer><span id="location"></span></footer></section>';
+    if (s.kind === 'carol') sources.push('<span>Hymns, no. 209</span>');
+    sources.push('<a href="' + $('manual').href + '" target="_blank" rel="noopener">Come, Follow Me ↗</a>');
+    return '<section class="notes"><header><p class="label">Page ' + (index+1) + ' of ' + steps.length +
+      ' &nbsp; / &nbsp; ' + entry.time + ' min</p><h1>' + entry.title + '</h1><div class="sources">' +
+      sources.join('') + '</div></header><div class="pageBox"><div id="words"></div></div>' +
+      '<footer><button id="notesBack" hidden>Earlier notes</button><span id="location"></span>' +
+      '<button id="notesMore" hidden>More notes</button>' +
+      '<span id="upNext">' + (next ? 'Next · '+ guide[next.hash].title : 'Closing testimony') + '</span></footer></section>';
   }
-
+  const showingNotes = () => teacher && !extra;
   // Measure actual lines after fonts load. Keep a whole verse or teacher cue
   // together when possible, splitting at a word only if it exceeds a full page.
   function blocks() {
-    if (teacher) return part().notes;
+    if (showingNotes()) return guide[step().hash].notes;
     const [, , verses, first] = readings[step().read];
     return verses.map((text,i) => [first + i, text]);
   }
@@ -121,8 +127,8 @@
     }
     for (const [label, text] of blocks()) {
       const para = document.createElement('p');
-      para.className = teacher ? label : 'verse';
-      const lead = teacher ? '' : '<span class="number">' + label + '</span>';
+      para.className = showingNotes() ? label : 'verse';
+      const lead = showingNotes() ? '' : '<span class="number">' + label + '</span>';
       const mark = step().highlight;
       para.innerHTML = lead + (mark ? text.replace(mark, '<em>'+mark+'</em>') : text);
       const parts = text.replace(/<\/?em>/g,'').split(' ');
@@ -159,8 +165,14 @@
       $('words').innerHTML = sheets[page].html;
       $('location').textContent = sheets.length > 1 ? 'Page ' + (page+1) + ' of ' + sheets.length : '';
     }
-    $('prev').disabled = !extra && index === 0 && page === 0;
-    $('next').disabled = !extra && index === steps.length - 1 && page >= sheets.length - 1;
+    if (showingNotes()) {
+      $('notesBack').hidden = page === 0;
+      $('notesMore').hidden = page === sheets.length - 1;
+      $('upNext').hidden = sheets.length > 1;
+      $('location').textContent = sheets.length > 1 ? 'Notes ' + (page+1) + ' of ' + sheets.length : '';
+    }
+    $('prev').disabled = !extra && index === 0 && (teacher || page === 0);
+    $('next').disabled = !extra && index === steps.length - 1 && (teacher || page >= sheets.length - 1);
     const toLesson = extra && page === sheets.length - 1;
     $('next').title = toLesson ? 'Return to lesson' : 'Next (→)';
     $('prev').title = extra && page === 0 ? 'Return to lesson' : 'Previous (←)';
@@ -168,7 +180,18 @@
   }
   function fit(restoreWord=0) {
     if ($('words')) {
+      // Both main arrows always refer to the same eleven pages. Fit one
+      // assigned verse at a time, even if the TV has a larger text setting.
+      if (!teacher && !extra) $('words').style.fontSize = '';
       sheets = paginate();
+      if (!teacher && !extra) {
+        let px = parseFloat(getComputedStyle($('words')).fontSize);
+        while (sheets.length > 1 && px > 12) {
+          px -= 1;
+          $('words').style.fontSize = px + 'px';
+          sheets = paginate();
+        }
+      }
       let resume = sheets.length - 1;
       while (resume > 0 && sheets[resume].firstWord > restoreWord) resume--;
       showPage(resume);
@@ -189,17 +212,17 @@
     const s = step(), ch = part();
     const art = steps[index].art || ch.art;
     body.dataset.art = art;
-    body.dataset.mode = s.read ? 'reading' : s.kind;
+    body.dataset.mode = showingNotes() ? 'notes' : s.read ? 'reading' : s.kind;
     for (const [key,img] of pictures) img.hidden = key !== art;
     for (const b of document.querySelectorAll('[data-part]')) {
       if (Number(b.dataset.part) === steps[index].part) b.setAttribute('aria-current','step');
       else b.removeAttribute('aria-current');
     }
-    const url = (teacher ? 'cfm1227-otw.html#' : 'cfm1227-teacher.html#') + ch.id;
+    const url = (teacher ? 'cfm1227-otw.html#' : 'cfm1227-teacher.html#') + steps[index].hash;
     $('companion').href = url;
     if (teacher) $('openLesson').href = url;
-    stage.innerHTML = teacher ? notes() : s.read ? reading(s) : scene(s);
-    if (s.read) {
+    stage.innerHTML = showingNotes() ? notes() : s.read ? reading(s) : scene(s);
+    if (!showingNotes() && s.read) {
       stage.style.setProperty('--scale', [0.84,1,1.2][size]);
       for (const b of document.querySelectorAll('[data-size]')) {
         const target = size + Number(b.dataset.size);
@@ -208,7 +231,8 @@
     }
     fit(last ? Infinity : restoreWord);
   }
-  function go(target, last=false) {
+  let remote;
+  function go(target, last=false, fromPeer=false) {
     if (target < 0 || target >= steps.length) return;
     index = target;
     extra = null;
@@ -216,8 +240,9 @@
     if (location.hash !== '#' + steps[index].hash) {
       history.replaceState(null, '', '#' + steps[index].hash);
     }
-    display(last);
-    stage.focus({preventScroll:true});
+    display(last && !teacher);
+    if (!fromPeer) remote?.page(index);
+    if (!$('pairDialog').open) stage.focus({preventScroll:true});
   }
   function closeReading() {
     const returnWord = extra.returnWord;
@@ -228,12 +253,12 @@
   function move(direction) {
     if (body.classList.contains('art-only')) picture(false);
     const next = page + direction;
-    if (next >= 0 && next < sheets.length) showPage(next);
+    if (!showingNotes() && next >= 0 && next < sheets.length) showPage(next);
     else if (extra) closeReading();
     else go(index+direction, direction < 0);
   }
   function resizeText(delta) {
-    if (!step().read) return;
+    if (showingNotes() || !step().read) return;
     size = Math.max(0, Math.min(2, size + delta));
     display(false, sheets[page]?.firstWord);
   }
@@ -290,8 +315,10 @@
   stage.addEventListener('click', event => {
     const btn = event.target.closest('button');
     if (!btn) return;
-    if (btn.dataset.open) {
-      if (steps[index + 1]?.read === btn.dataset.open) {
+    if (btn.id === 'notesBack' || btn.id === 'notesMore') {
+      showPage(page + (btn.id === 'notesMore' ? 1 : -1));
+    } else if (btn.dataset.open) {
+      if (!teacher && steps[index + 1]?.read === btn.dataset.open) {
         go(index + 1);
         return;
       }
@@ -304,6 +331,7 @@
   });
 
   document.addEventListener('keydown', event => {
+    if ($('pairDialog').open) return;
     if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
     const key = event.key.toLowerCase();
     const chapterKey = /^[1-9]$/.test(key) && Number(key) <= chapters.length;
@@ -338,9 +366,20 @@
     else return;
     event.preventDefault();
   });
-  window.addEventListener('hashchange', () => go(currentHash()));
+  window.addEventListener('hashchange', () => {
+    if (!remote?.scan()) go(currentHash());
+  });
   const refit = () => fit(sheets[page]?.firstWord);
   window.addEventListener('resize',refit);
   display();
   document.fonts.ready.then(refit);
+  if (window.lessonRemote && location.protocol !== 'file:') {
+    remote = window.lessonRemote({
+      teacher, count:steps.length, current:()=>index,
+      receive:target=>{
+        if (menu.open) menu.close();
+        if (target !== index || extra) go(target, false, true);
+      }
+    });
+  }
 })();
