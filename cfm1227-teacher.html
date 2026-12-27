@@ -22,8 +22,53 @@
   <link rel="preload" as="image" href="media/cfm1227/simeon.webp">
   <link rel="stylesheet" href="assets/fonts/otw-fonts.css">
   <link rel="stylesheet" href="media/cfm1227/lesson.css?v=christmas-4">
+  <style>
+    /* Only the spoken opening needs extra room on the teaching screen. */
+    .teacher[data-art="cistern"] .notes #words p+p {margin-top:.35em}
+    body:not([data-art="cistern"][data-mode="notes"]) #openingPrompts {display:none}
+    #earlierPrompts {font:400 clamp(1rem,2.25dvh,1.2rem)/1.35 var(--serif)}
+    #earlierPrompts p+p {margin-top:.62em}
+    #earlierPrompts .ask {color:#75441a;font-weight:bold}
+    #earlierPrompts :is(.cue,.aside) {color:#344a50;font:450 .87em/1.35 var(--ui)}
+    #earlierPrompts .bridge {font-style:italic}
+    #earlierPrompts button {min-width:44px}
+    @media (max-width:880px) {
+      .teacher[data-art="cistern"][data-mode="notes"] .tools {gap:.6em}
+    }
+    @media (max-width:380px) {
+      .teacher[data-art="cistern"][data-mode="notes"] .tools {gap:1px}
+      .teacher[data-art="cistern"][data-mode="notes"] .tools :is(a,button) {width:36px}
+    }
+    @media (max-width:360px), (max-height:520px) {
+      #earlierPrompts {font-size:.92rem;line-height:1.2;padding:10px 16px}
+      #earlierPrompts p+p {margin-top:.38em}
+      #earlierPrompts .menuHead {margin-bottom:.4em}
+      #earlierPrompts h2 {font-size:1.3rem}
+    }
+    @media (min-width:761px) {
+      .teacher[data-art="cistern"][data-mode="notes"] {--picture:22vw}
+      .teacher[data-art="cistern"] #painting {width:var(--picture)}
+      .teacher[data-art="cistern"] #painting img {object-position:89% center}
+      .teacher[data-art="cistern"] .notes {margin-left:calc(var(--picture) + 3.6vw);margin-right:3.6vw;gap:.75dvh}
+      .teacher[data-art="cistern"] .notes #words {font-size:clamp(1rem,min(2.33vw,2.42dvh),2.6rem);line-height:1.26}
+      .teacher[data-art="cistern"] .notes footer {min-height:1.45em}
+    }
+    @media (min-width:761px) and (max-height:790px) {
+      .teacher[data-art="cistern"][data-mode="notes"] {--picture:19vw}
+      .teacher[data-art="cistern"] .notes header {display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.8em}
+      .teacher[data-art="cistern"] .notes .label {grid-column:1/-1}
+      .teacher[data-art="cistern"] .notes .sources {justify-content:flex-end;margin:0;font-size:.9em}
+    }
+    @media (min-width:761px) and (min-aspect-ratio:1/1) and (max-aspect-ratio:3/2) {
+      .teacher[data-art="cistern"] .notes #words {font-size:clamp(1rem,1.68vw,2.6rem)}
+    }
+    @media (min-width:761px) and (max-width:1000px) and (max-height:690px) {
+      .teacher[data-art="cistern"] #painting {display:none}
+      .teacher[data-art="cistern"] .notes {margin-inline:var(--inset)}
+    }
+  </style>
   <script defer src="media/cfm1227/lesson-data.js?v=christmas-4"></script>
-  <script defer src="media/cfm1227/teacher-notes.js?v=christmas-4"></script>
+  <script defer src="media/cfm1227/teacher-notes.js?v=christmas-6"></script>
   <script defer src="media/cfm1227/remote.js?v=christmas-5"></script>
   <script defer src="media/cfm1227/lesson.js?v=christmas-4"></script>
 </head>
@@ -32,8 +77,9 @@
   <header id="mast">
     <a class="brand" href="https://outsidetheworld.com/"><svg viewBox="0 0 30 36" aria-hidden="true"><path fill="currentColor" stroke="none" d="M15 0 17 14 25 8 19 16 30 18 19 20 25 28 17 22 15 36 13 22 5 28 11 20 0 18 11 16 5 8 13 14Z"/></svg>Outside the World</a>
     <div class="tools">
+      <button id="openingPrompts" aria-haspopup="dialog" aria-controls="earlierPrompts" title="Earlier prompts" aria-label="Earlier prompts" data-icon="book"><span>Earlier prompts</span></button>
       <button id="pair" aria-haspopup="dialog" aria-controls="pairDialog" title="Connect to TV" aria-label="Connect to TV" data-icon="pair" hidden><span>Connect to TV</span></button>
-      <a href="media/cfm1227/talking-points.pdf?v=christmas-4" target="_blank" rel="noopener" aria-label="Print talking points" title="Print talking points" data-icon="print"><span>Print guide</span></a>
+      <a href="media/cfm1227/talking-points.pdf?v=christmas-6" target="_blank" rel="noopener" aria-label="Print talking points" title="Print talking points" data-icon="print"><span>Print guide</span></a>
       <a id="openLesson" href="cfm1227-otw.html" target="_blank" rel="noopener" title="Open this part of the lesson in a new tab" aria-label="Open class" data-icon="tv"><span>Open class</span></a>
     </div>
   </header>
@@ -66,6 +112,25 @@
     <p class="credit">Come, Follow Me &nbsp;·&nbsp; December 21–27, 2026 &nbsp;·&nbsp; King James Version<br>Original AI illustrations for Outside the World</p>
   </dialog>
   <dialog id="pairDialog" aria-labelledby="pairHeading"></dialog>
+  <dialog id="earlierPrompts" aria-labelledby="promptsTitle">
+    <form method="dialog" class="menuHead"><h2 id="promptsTitle">Prisoners of Hope</h2><button type="submit" aria-label="Close earlier prompts" data-icon="close"></button></form>
+    <div id="earlierText"></div>
+  </dialog>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const prompts = document.getElementById('earlierPrompts');
+      const stage = document.getElementById('stage');
+      const pageChange = new MutationObserver(() => prompts.close());
+      document.getElementById('earlierText').innerHTML = guide['hope-2'].prompts
+        .map(([kind, text]) => '<p class="' + kind + '">' + text + '</p>').join('');
+      document.getElementById('openingPrompts').onclick = () => {
+        prompts.showModal();
+        pageChange.observe(stage, {childList:true});
+      };
+      prompts.addEventListener('close', () => pageChange.disconnect());
+      prompts.addEventListener('keydown', event => event.stopPropagation());
+    });
+  </script>
   <div id="pairNotice" role="status" hidden></div>
   <div id="announce" role="status" class="sr-only"></div>
 </body>

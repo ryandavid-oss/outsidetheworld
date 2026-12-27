@@ -13,6 +13,19 @@ const guide = {
   'hope-2': {
     title:'Prisoners of Hope', time:'1–3', refs:['zechariah'],
     notes:[
+      ['say','Last time we were together, I asked you to remember three words.'],
+      ['say','<em>Prisoners of hope.</em>'],
+      ['say','I’ve thought quite a bit about those words myself.'],
+      ['say','I think I’ve always understood hope as something I’m supposed to hold on to. But there’s something about this expression that makes me wonder what it means to have <em>hope hold on to me.</em>'],
+      ['say','We’ve spent a year reading about people in captivity. People who made terrible mistakes. People who suffered through absolutely no fault of their own. People who waited their entire lives for promises to be fulfilled.'],
+      ['say','And through all of it, the Lord remembered His covenant with them.'],
+      ['say','I love that He calls them prisoners of hope. Especially because I imagine there were days when they didn’t feel particularly hopeful.'],
+      ['say','Maybe some of us understand that.'],
+      ['cue','Pause here. Give them a little silence.'],
+      ['bridge','And I think Isaiah tells us something beautiful about who it was they were waiting for.'],
+      ['cue','Advance to Isaiah 25:8.']
+    ],
+    prompts:[
       ['say','“I left you with three words from Zechariah. <em>Prisoners of hope.</em> I think that’s one of the most beautiful expressions in the whole Old Testament.”'],
       ['ask','“What did you make of that phrase?”'],
       ['cue','Wait a few seconds. Let one or two people tell you what came to mind.'],
