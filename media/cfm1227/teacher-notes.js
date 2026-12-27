@@ -2,11 +2,24 @@
 const guide = {
   hope: {
     title:'We Have Waited for Him', time:'0–1', refs:['promiseSingle','simeon'],
+    yearOpening:[
+      'This year, I had the privilege of leading our class through much of the Old Testament, from the Creation to the anticipation of Christ’s birth.',
+      'Through Adam and Eve, Enoch, and Noah, we explored our divine identity, agency, eternal partnership, the nature of a God who weeps, and the building of Zion.',
+      'Through Abraham, Isaac, Jacob, and Joseph, we examined covenant Israel, the gathering, forgiveness, and the providence of God.',
+      'We followed Moses, Aaron, Joshua, and Caleb through captivity, deliverance, and the wilderness, studying the Passover, the Tabernacle, sacrifice, holiness, obedience, and the symbolism of the Atonement.',
+      'Ruth, Naomi, Boaz, Hannah, Samuel, and Job taught us about covenant loyalty, enduring faith, grief, and unanswered prayers.',
+      'Through Elijah, Elisha, Hezekiah, Josiah, Huldah, and Lehi, we considered prophetic authority, personal revelation, spiritual courage, and the endurance of God’s promises through the collapse of kingdoms.',
+      'The Psalms, Proverbs, and Ecclesiastes invited us to examine gratitude, worship, wisdom, humility, anger, and the uncertainties of mortality.',
+      'Finally, through Isaiah, Ezekiel, Hosea, Joel, Haggai, and Zechariah, we explored repentance, restoration, divine patience, the gathering of the scattered, the healing of the brokenhearted, and the promised Messiah.',
+      'Throughout it all, we sought to understand these ancient people through their history, language, culture, and covenants, while discovering the remarkable consistency of Jesus Christ’s mission to redeem, reconcile, and bring us home.',
+      'And perhaps, after an entire year of study, we discovered that we, like those who came before us, are <em>prisoners of hope, all of us held in His mercy.</em>'
+    ],
     notes:[
       ['cue','Leave Simeon on the screen while everyone settles. Give them a moment to look at his face.'],
       ['say','“We’ve spent a year in the Old Testament hearing people talk about the Savior who was going to come. Look who Simeon’s holding.”'],
       ['say','“Our last lesson of the year is called <em>We Have Waited for Him, and He Will Save Us.</em>”'],
       ['aside','In Luke 2, Simeon takes Jesus in his arms and says he’s seen God’s salvation. All he’s seen so far is a baby.'],
+      ['choice','<button type="button" id="readYear" aria-controls="yearOpening" aria-haspopup="dialog">Optional opening · Our year in the Old Testament <span>2 min</span></button>'],
       ['bridge','“Before we get into Isaiah, I want to go back to something I asked you to think about last time.”']
     ]
   },
