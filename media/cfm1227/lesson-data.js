@@ -24,30 +24,30 @@ const readings = {
 // also be opened on its own, then closed to return to the same picture.
 const chapters = [
   {
-    id:'hope', title:'Prisoners of Hope', time:'0–3', art:'cistern',
-    alt:'A rope hangs from a sunlit opening in the stone of a dry cistern.',
+    id:'hope', title:'Prisoners of Hope', time:'0–3', art:'simeon',
+    alt:'Simeon holds the infant Jesus close to his face in the temple.',
     steps:[
-      {kind:'opening', text:'Prisoners<br><em>of Hope</em>', ref:'zechariah'}
+      {kind:'cover', label:'Come, Follow Me <b>✦</b> Christmas', text:'We Have Waited<br> for Him, <em>and He Will Save Us</em>', credit:'Isaiah 25:9'},
+      {kind:'opening', label:'Last week’s invitation', text:'Prisoners<br> <em>of Hope</em>', ref:'zechariah',
+        art:'cistern', alt:'A rope hangs from a sunlit opening in the stone of a dry cistern.'}
     ],
     notes:[
-      ['say','“Last time, I asked you to remember three words. <em>Prisoners of hope.</em>”'],
+      ['cue','Read the title over the picture of Simeon holding Jesus. Advance once.'],
+      ['say','“When we last met, I asked you to think about three words. <em>Prisoners of hope.</em>”'],
       ['ask','“What did you make of that phrase?”'],
-      ['cue','Give them a few seconds. Hear one or two thoughts.'],
-      ['say','“I kept wondering what they were hoping for. Then I read the title of this week’s lesson.”']
+      ['cue','Give them a few seconds. Hear one or two thoughts.']
     ]
   },
   {
-    id:'isaiah', title:'We have waited for Him', time:'3–10', art:'bethlehem',
+    id:'isaiah', title:'I rejoice in my Redeemer', time:'3–10', art:'bethlehem',
     alt:'A single star shines over the hillside homes of Bethlehem.',
     steps:[
-      {kind:'promise', label:'Come, Follow Me · Christmas', text:'“We have waited for him,<br> <em>and he will save us”</em>', ref:'promise'},
       {read:'promise'},
       {read:'redeemed', highlight:'return unto me; for I have redeemed thee'},
       {kind:'question', label:'I rejoice in my Redeemer', text:'Which of those promises means the most to you <em>right now?</em>'}
     ],
     notes:[
-      ['say','“We have waited for him, and he will save us.”'],
-      ['say','“That baby in Bethlehem was the One they’d been waiting for. Listen to what Isaiah says He’ll do for us.”'],
+      ['say','“I keep thinking about that baby in Simeon’s arms. That’s who they’d been waiting for. Listen to what Isaiah says He’ll do for us.”'],
       ['cue','Invite someone to read Isaiah 25:8–9. Read Isaiah 44:22 aloud yourself.'],
       ['ask','“Which of those promises means the most to you right now?”'],
       ['cue','Give this conversation time. Then read the last few words of Isaiah 44:22 again.'],
@@ -55,18 +55,19 @@ const chapters = [
     ]
   },
   {
-    id:'mercy', title:'God and sinners reconciled', time:'10–15', art:'bethlehem',
-    alt:'The star above Bethlehem against a deep blue sky.',
+    id:'mercy', title:'God and sinners reconciled', time:'10–15', art:'shepherd',
+    alt:'A shepherd walks beside his flock through the hills in the morning light.',
     steps:[
-      {kind:'carol', label:'Hark! The Herald Angels Sing', text:'“peace on earth, and mercy mild,<br> <em>God and sinners reconciled!”</em>'},
-      {kind:'question', text:'Have you ever felt like you had to fix things <em>before you could pray?</em>'}
+      {kind:'carol', label:'Hark! The Herald Angels Sing', text:'“peace on earth, and mercy mild,<br> <em>God and sinners reconciled!”</em>',
+        art:'bethlehem', alt:'The star above Bethlehem against a deep blue sky.'},
+      {kind:'pasture', text:'“Return <em>unto me.</em>”', ref:'redeemed'}
     ],
     notes:[
       ['say','“I’ve been listening to ‘Hark! The Herald Angels Sing’ this week. I keep coming back to this line.”'],
       ['say','“peace on earth, and mercy mild, <em>God and sinners reconciled!</em>”'],
       ['say','“I’m one of the sinners in that line. Jesus Christ came to bring us back to God.”'],
-      ['ask','“Have you ever felt like you had to fix things before you could pray?”'],
-      ['cue','Let them think about it quietly. “If I owe somebody an apology, I can ask the Lord to help me make it.”']
+      ['cue','Advance to the Good Shepherd. Read the invitation slowly, then let the room go quiet.'],
+      ['say','“Return unto me.”']
     ]
   },
   {

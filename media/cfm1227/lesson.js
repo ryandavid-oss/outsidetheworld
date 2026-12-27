@@ -29,15 +29,16 @@
 
   const pictures = new Map();
   chapters.forEach((ch, part) => {
-    if (!pictures.has(ch.art)) {
-      const img = part === 0 ? $('painting').firstElementChild : new Image();
-      if (part) {
-        img.src = 'media/cfm1227/' + ch.art + '.webp';
+    for (const {art, alt} of [ch, ...ch.steps]) {
+      if (!art || pictures.has(art)) continue;
+      const img = pictures.size ? new Image() : $('painting').firstElementChild;
+      if (pictures.size) {
+        img.src = 'media/cfm1227/' + art + '.webp';
         img.hidden = true;
         $('painting').append(img);
       }
-      img.alt = ch.alt;
-      pictures.set(ch.art, img);
+      img.alt = alt;
+      pictures.set(art, img);
     }
     for (const id of ['trail', 'chapters']) {
       const link = document.createElement('button');
@@ -67,10 +68,10 @@
       readings[key][0] + '</button>';
   }
   function scene(s) {
-    const label = s.kind === 'opening' ? 'Come, Follow Me <b>✦</b> December 27, 2026' : s.label;
     return '<div class="copy ' + s.kind + '">' +
-      (label ? '<p class="label">' + label + '</p>' : '') +
+      (s.label ? '<p class="label">' + s.label + '</p>' : '') +
       '<h1>' + s.text + '</h1>' +
+      (s.credit ? '<p class="citation">' + s.credit + '</p>' : '') +
       (s.ref ? readButton(s.ref) : '') + '</div>';
   }
   function reading(s) {
@@ -91,7 +92,7 @@
       const [name,path,vs,from] = readings[key];
       return '<a href="' + linkTo(path,from,from+vs.length-1) + '" target="_blank" rel="noopener">' + name + '</a>';
     });
-    if (ch.id === 'mercy') sources.push('<span>Hymns, no. 209</span>');
+    if (ch.id === 'mercy') sources.unshift('<span>Hymns, no. 209</span>');
     sources.push('<a href="' + $('manual').href + '" target="_blank" rel="noopener">Come, Follow Me</a>');
     return '<section class="notes"><header><p class="label">Teaching notes &nbsp; / &nbsp; ' + ch.time +
       ' min</p><h1>' + ch.title + '</h1><div class="sources">' + sources.join('') +
@@ -186,9 +187,10 @@
   }
   function display(last=false, restoreWord=0) {
     const s = step(), ch = part();
-    body.dataset.art = ch.art;
+    const art = steps[index].art || ch.art;
+    body.dataset.art = art;
     body.dataset.mode = s.read ? 'reading' : s.kind;
-    for (const [key,img] of pictures) img.hidden = key !== ch.art;
+    for (const [key,img] of pictures) img.hidden = key !== art;
     for (const b of document.querySelectorAll('[data-part]')) {
       if (Number(b.dataset.part) === steps[index].part) b.setAttribute('aria-current','step');
       else b.removeAttribute('aria-current');
