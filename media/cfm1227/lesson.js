@@ -62,18 +62,16 @@
   const part = () => chapters[steps[index].part];
   const linkTo = (path, from, to=from) => 'https://www.churchofjesuschrist.org/study/scriptures/' +
     path + '?lang=eng&amp;id=p' + from + (to > from ? '-p' + to : '') + '#p' + from;
-  function readButton(key, optional=false) {
+  function readButton(key) {
     return '<button class="reference" data-open="' + key + '">' + icon('book') +
-      (optional ? 'Also read ' : '') + readings[key][0] + '</button>';
+      readings[key][0] + '</button>';
   }
   function scene(s) {
     const label = s.kind === 'opening' ? 'Come, Follow Me <b>✦</b> December 27, 2026' : s.label;
-    const info = s.gloss ? '<p class="gloss">' + s.gloss + '</p>' : '';
-    const foot = s.foot ? '<p class="foot">' + s.foot + '</p>' : '';
     return '<div class="copy ' + s.kind + '">' +
       (label ? '<p class="label">' + label + '</p>' : '') +
-      '<h1>' + s.text + '</h1>' + info + foot +
-      (s.ref ? readButton(s.ref) : '') + (s.extra ? readButton(s.extra, true) : '') + '</div>';
+      '<h1>' + s.text + '</h1>' +
+      (s.ref ? readButton(s.ref) : '') + '</div>';
   }
   function reading(s) {
     const [ref, path, verses, from] = readings[s.read];
@@ -84,18 +82,17 @@
       '<button data-size="1" aria-label="Larger scripture text">A+</button></div></header>' +
       '<div class="pageBox"><div id="words"></div></div><footer><span id="location"></span>' +
       (extra ? '<button id="backToLesson">Return to lesson ×</button>' :
-        s.extra ? readButton(s.extra,true) : '<span>King James Version</span>') + '</footer></section>';
+        '<span>King James Version</span>') + '</footer></section>';
   }
   function notes() {
     const ch = part();
-    const refs = new Set(ch.steps.flatMap(s => [s.read,s.extra,s.ref]).filter(Boolean));
+    const refs = new Set(ch.steps.map(s => s.read || s.ref).filter(Boolean));
     const sources = [...refs].map(key => {
       const [name,path,vs,from] = readings[key];
       return '<a href="' + linkTo(path,from,from+vs.length-1) + '" target="_blank" rel="noopener">' + name + '</a>';
     });
-    if (ch.id === 'mercy') sources.push(
-      '<a href="https://billmounce.com/greek-dictionary/hamartano" target="_blank" rel="noopener">hamartanō</a>',
-      '<a href="https://billmounce.com/greek-dictionary/katallage" target="_blank" rel="noopener">katallagē</a>');
+    if (ch.id === 'mercy') sources.push('<span>Hymns, no. 209</span>');
+    sources.push('<a href="' + $('manual').href + '" target="_blank" rel="noopener">Come, Follow Me</a>');
     return '<section class="notes"><header><p class="label">Teaching notes &nbsp; / &nbsp; ' + ch.time +
       ' min</p><h1>' + ch.title + '</h1><div class="sources">' + sources.join('') +
       '</div></header><div class="pageBox"><div id="words"></div></div>' +
@@ -307,10 +304,11 @@
   document.addEventListener('keydown', event => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return;
     const key = event.key.toLowerCase();
+    const chapterKey = /^[1-9]$/.test(key) && Number(key) <= chapters.length;
     if (menu.open) {
       const links = [...$('chapters').children], where = links.indexOf(document.activeElement);
       if (key === 'm') menu.close();
-      else if (/^[1-7]$/.test(key)) links[Number(key)-1].click();
+      else if (chapterKey) links[Number(key)-1].click();
       else if (key.startsWith('arrow')) {
         const delta = ['arrowright','arrowdown'].includes(key) ? 1 : -1;
         links[(where + delta + links.length) % links.length].focus({preventScroll:true});
@@ -324,7 +322,7 @@
     else if (['arrowleft','arrowup','pageup'].includes(key)) move(-1);
     else if (key === 'home') go(0);
     else if (key === 'end') go(steps.length-1,true);
-    else if (/^[1-7]$/.test(key)) go(start(Number(key) - 1));
+    else if (chapterKey) go(start(Number(key) - 1));
     else if (key === 'm') openMenu();
     else if (key === 'escape') {
       if (body.classList.contains('art-only')) picture(false);
