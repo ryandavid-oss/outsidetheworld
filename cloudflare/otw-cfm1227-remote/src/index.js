@@ -1,8 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 
 const ALLOWED = new Set(["https://outsidetheworld.com", "https://www.outsidetheworld.com"]);
-const LIFETIME = 2 * 60 * 60 * 1000;
+const LIFETIME = 4 * 60 * 60 * 1000;
 const PAIR_WINDOW = 5 * 60 * 1000;
+// Pre-update pairs have a creation time but no approval timestamp.
+const expiresAt = room => room.guide
+  ? (room.pairedAt ?? room.created) + LIFETIME
+  : room.created + PAIR_WINDOW;
 const validPage = n => Number.isInteger(n) && n >= 0 && n < 11;
 const connected = ws => ws.readyState === WebSocket.OPEN;
 
@@ -46,7 +50,7 @@ export class Classroom extends DurableObject {
   }
   announce() {
     const host = this.socket("host"), guide = this.socket("guide"), pending = this.socket("pending");
-    const info = {index:this.room.index, paired:!!this.room.guide, until:this.room.created + PAIR_WINDOW};
+    const info = {index:this.room.index, paired:!!this.room.guide, until:expiresAt(this.room)};
     this.send(host, "state", {...info, live:!!guide, match:pending?.deserializeAttachment().match});
     this.send(guide, "state", {...info, live:!!host});
   }
@@ -56,25 +60,31 @@ export class Classroom extends DurableObject {
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
   }
-  async alarm() { await this.finish("ended"); }
+  async alarm() {
+    if (!this.room) return;
+    // A previously scheduled two-hour alarm can fire for an existing pair.
+    const deadline = expiresAt(this.room);
+    if (Date.now() < deadline) return this.ctx.storage.setAlarm(deadline);
+    await this.finish(this.room.guide ? "ended" : "expired");
+  }
   async webSocketMessage(ws, raw) {
     if (typeof raw !== "string" || raw.length > 220) return this.fail(ws,"invalid");
     let m;
     try {m = JSON.parse(raw);} catch {return this.fail(ws,"invalid");}
     if (!m || typeof m !== "object") return this.fail(ws,"invalid");
     const now = Date.now();
-    if (this.room && now - this.room.created >= LIFETIME) return this.finish("ended");
+    if (this.room && now >= expiresAt(this.room))
+      return this.finish(this.room.guide ? "ended" : "expired");
     const bound = ws.deserializeAttachment();
     if (!bound) {
       if (m.type !== "hello" || typeof m.key !== "string" || !/^[0-9a-f]{32}$/.test(m.key) ||
           !["host","guide"].includes(m.role)) return this.fail(ws,"invalid");
       if (m.role === "host" && !this.room && m.create === true && validPage(m.index)) {
         this.room = {host:m.key, index:m.index, created:now};
-        await Promise.all([this.ctx.storage.put("room",this.room),this.ctx.storage.setAlarm(now+LIFETIME)]);
+        await Promise.all([this.ctx.storage.put("room",this.room),this.ctx.storage.setAlarm(expiresAt(this.room))]);
       }
       if (!this.room) return this.fail(ws,"missing");
       if (m.role === "guide" && !this.room.guide) {
-        if (now - this.room.created >= PAIR_WINDOW) return this.fail(ws,"expired");
         if (!this.socket("host")) return this.fail(ws,"missing");
         const pending = this.socket("pending");
         if (pending && pending.deserializeAttachment().key !== m.key) return this.fail(ws,"busy");
@@ -97,12 +107,13 @@ export class Classroom extends DurableObject {
     if (role === "host" && (m.type === "allow" || m.type === "deny")) {
       const pending = this.socket("pending"), request = pending?.deserializeAttachment();
       if (!request || m.match !== request.match || this.room.guide) return;
-      if (m.type === "deny" || now - this.room.created >= PAIR_WINDOW) {
+      if (m.type === "deny") {
         this.fail(pending,"denied");
       } else {
         this.room.guide = request.key;
+        this.room.pairedAt = now;
         pending.serializeAttachment({role:"guide",key:request.key});
-        await this.ctx.storage.put("room",this.room);
+        await Promise.all([this.ctx.storage.put("room",this.room),this.ctx.storage.setAlarm(expiresAt(this.room))]);
       }
       this.announce();
       return;

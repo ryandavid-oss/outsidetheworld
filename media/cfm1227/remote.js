@@ -7,6 +7,7 @@ window.lessonRemote = function ({teacher, count, current, receive}) {
   const endpoint = 'wss://otw-cfm1227-remote.ryandavid.workers.dev/v1/';
   const role = teacher ? 'guide' : 'host';
   const storage = 'otw-1227-'+role;
+  const lifetime = 4 * 60 * 60 * 1000;
   const initial = teacher ? 'Connect to TV' : 'Pair iPad';
   let session, socket, match, retry, expire, turnOff, watchdog, pulse, wake;
   let status = 'idle', attempts = 0, lastSeen = 0, sleeping = false;
@@ -21,7 +22,7 @@ window.lessonRemote = function ({teacher, count, current, receive}) {
     try {
       const value = JSON.parse(sessionStorage.getItem(storage));
       if (/^[0-9]{8}$/.test(value?.room) && /^[0-9a-f]{32}$/.test(value.key) &&
-          Date.now() - value.start < 7200000) return value;
+          Date.now() < (value.until ?? value.start + lifetime)) return value;
     } catch {}
   }
   function badge(state, title) {
@@ -55,7 +56,7 @@ window.lessonRemote = function ({teacher, count, current, receive}) {
   }
   function code(until) {
     const digits=session.room;
-    const url=location.origin+'/cfm1227-teacher.html?v=christmas-4#pair='+digits;
+    const url=location.origin+'/cfm1227-teacher.html?v=christmas-5#pair='+digits;
     const qr = window.lessonCode ? '<div class="pairQR" role="img" aria-label="Scan to open the teaching guide">'+window.lessonCode(url)+'</div>' : '';
     panel('Pair your iPad', '<div class="pairGrid">'+qr+'<div>'+
       '<p>Scan with the iPad camera to open your notes.</p>'+
@@ -78,11 +79,13 @@ window.lessonRemote = function ({teacher, count, current, receive}) {
   }
   function details() {
     const other=teacher?'TV':'iPad';
+    const endTime=new Date(session.until ?? session.start + lifetime)
+      .toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
     panel(status==='live'?'Connected to '+other:'Waiting for '+other,
       '<p>'+(status==='live'?
         'The two screens move together. Scripture previews and extra notes stay on the device that opened them.':
         'Keep both pages open and check their internet connections. They’ll reconnect automatically.')+'</p>'+
-      '<p class="pairSmall">Page '+(current()+1)+' of '+count+' · Pairing lasts up to two hours.</p>',
+      '<p class="pairSmall">Page '+(current()+1)+' of '+count+' · Pairing lasts four hours and ends at '+endTime+'.</p>',
       action('end','Disconnect')+action('close','Back to lesson',true));
   }
   async function keepAwake() {
@@ -152,6 +155,7 @@ window.lessonRemote = function ({teacher, count, current, receive}) {
     }
     const changed = status!=='live';
     session.paired=true;
+    if (Number.isFinite(data.until)) session.until=data.until;
     remember();
     clearTimeout(expire);
     keepAwake();
